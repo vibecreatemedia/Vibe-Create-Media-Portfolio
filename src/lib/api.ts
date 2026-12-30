@@ -39,7 +39,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...options, headers });
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
-    throw new Error(`API_UNAVAILABLE:${res.status}`);
+    throw new Error('The API server is temporarily unavailable. Please try again in a moment.');
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -118,9 +118,9 @@ export async function submitContact(payload: {
       body: JSON.stringify(payload),
     });
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith('API_UNAVAILABLE:')) {
+    if (err instanceof Error && err.message.includes('API server is temporarily unavailable')) {
       throw new Error(
-        'Online inquiry submission is not connected on this static deployment. Please reach us directly via WhatsApp, phone, or email.'
+        'Online inquiry submission is not connected right now. Please reach us directly via WhatsApp, phone, or email.'
       );
     }
     throw err;
