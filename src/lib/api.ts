@@ -1,3 +1,9 @@
+import {
+  getSnapshotStats,
+  SNAPSHOT_PROJECTS,
+  SNAPSHOT_SERVICES,
+  SNAPSHOT_SETTINGS,
+} from '../data/portfolioSnapshot';
 import type {
   ContactInquiry,
   PortfolioStats,
@@ -31,6 +37,10 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   }
 
   const res = await fetch(url, { ...options, headers });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`API_UNAVAILABLE:${res.status}`);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
@@ -42,7 +52,14 @@ export async function fetchSiteData(): Promise<{
   settings: SiteSettings;
   services: ServiceItem[];
 }> {
-  return request('/api/site');
+  try {
+    return await request('/api/site');
+  } catch {
+    return {
+      settings: SNAPSHOT_SETTINGS,
+      services: SNAPSHOT_SERVICES,
+    };
+  }
 }
 
 export async function fetchProjects(params?: {
@@ -55,11 +72,37 @@ export async function fetchProjects(params?: {
   if (params?.category && params.category !== 'All') qs.set('category', params.category);
   if (params?.featured) qs.set('featured', 'true');
   const query = qs.toString();
-  return request<{ projects: Project[] }>(`/api/projects${query ? `?${query}` : ''}`);
+  try {
+    return await request<{ projects: Project[] }>(`/api/projects${query ? `?${query}` : ''}`);
+  } catch {
+    let projects = [...SNAPSHOT_PROJECTS];
+    const search = (params?.search || '').trim().toLowerCase();
+    const category = (params?.category || '').trim();
+    if (category && category !== 'All') {
+      projects = projects.filter((p) => p.category === category);
+    }
+    if (params?.featured) {
+      projects = projects.filter((p) => p.isFeatured);
+    }
+    if (search) {
+      projects = projects.filter(
+        (p) =>
+          p.name.toLowerCase().includes(search) ||
+          p.description.toLowerCase().includes(search) ||
+          p.category.toLowerCase().includes(search) ||
+          p.technologies.some((t) => t.toLowerCase().includes(search))
+      );
+    }
+    return { projects };
+  }
 }
 
 export async function fetchStats(): Promise<PortfolioStats> {
-  return request<PortfolioStats>('/api/stats');
+  try {
+    return await request<PortfolioStats>('/api/stats');
+  } catch {
+    return getSnapshotStats();
+  }
 }
 
 export async function submitContact(payload: {
@@ -69,10 +112,19 @@ export async function submitContact(payload: {
   subject: string;
   message: string;
 }): Promise<{ ok: boolean; message: string }> {
-  return request<{ ok: boolean; message: string }>('/api/contact', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  try {
+    return await request<{ ok: boolean; message: string }>('/api/contact', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('API_UNAVAILABLE:')) {
+      throw new Error(
+        'Online inquiry submission is not connected on this static deployment. Please reach us directly via WhatsApp, phone, or email.'
+      );
+    }
+    throw err;
+  }
 }
 
 export async function adminLogin(username: string, password: string): Promise<{
