@@ -2,6 +2,7 @@
   "name": "vibe-create-media-portfolio",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Vibe Create Media - Company Website Portfolio & Project Showcase System",
   "scripts": {
     "dev": "concurrently -n API,WEB -c blue,magenta \"tsx watch server/index.ts\" \"vite\"",
