@@ -7,7 +7,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import helmet from 'helmet';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
-import { PROJECT_CATEGORIES, SEED_PROJECTS, SEED_SERVICES, SEED_SETTINGS } from './seedData.ts';
+import { PROJECT_CATEGORIES, SEED_PROJECTS, SEED_SERVICES, SEED_SETTINGS } from './seedData.js';
 
 type ProjectCategory = (typeof PROJECT_CATEGORIES)[number];
 
